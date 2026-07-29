@@ -24,9 +24,6 @@ This scaffold ships with **placeholder content** in a few places, since the
 real copy wasn't available when the site was generated. Search `index.html`
 for these and replace them:
 
-- **Headshot photo** — replace `assets/headshot-placeholder.svg` with a real
-  photo (e.g. `assets/headshot.jpg`) and update the `<img src>` in the Hero
-  section.
 - **Award image** — replace `assets/award-placeholder.svg` similarly in the
   References section, and fill in the real award title/description.
 - **LinkedIn URL** — currently set to `https://www.linkedin.com/in/karen-connelly/`
