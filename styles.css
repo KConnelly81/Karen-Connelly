@@ -421,6 +421,14 @@ section {
   margin-bottom: 2px;
 }
 
+.timeline__contract {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
 .timeline__org {
   font-weight: 500;
   color: var(--ink-soft);
