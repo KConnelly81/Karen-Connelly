@@ -10,7 +10,7 @@ Vercel.
 .
 ├── index.html      # all page content, in section order (nav → footer)
 ├── styles.css       # all styling
-├── assets/          # images (placeholders included, see below)
+├── assets/          # headshot.jpg, award-photo.jpg
 └── README.md
 ```
 
@@ -18,28 +18,27 @@ Fonts (Libre Franklin for body/UI, Fraunces for headings/quotes) are loaded
 from Google Fonts via `<link>` tags in `index.html` — no local font files
 needed.
 
-## Content to customize before publishing
+## Content
 
-This scaffold ships with **placeholder content** in a few places, since the
-real copy wasn't available when the site was generated. Search `index.html`
-for these and replace them:
+Content is sourced from Karen's CV, STAR achievement bank, LinkedIn
+recommendations and a written reference letter. To update anything (new
+role, new testimonial, new stats), edit the relevant section directly in
+`index.html` — each section is commented with its number/name matching the
+structure below:
 
-- **Award image** — replace `assets/award-placeholder.svg` similarly in the
-  References section, and fill in the real award title/description.
-- **LinkedIn URL** — currently set to `https://www.linkedin.com/in/karen-connelly/`
-  as a placeholder guess; update both CTA buttons (Hero and Contact) with the
-  correct profile URL.
-- **Testimonials** — the two quotes in the References section are sample
-  copy; replace with real testimonials and update `[Reference Name]` /
-  `[Title, Organisation]`.
-- **Career Highlights stats** — the six numbers are illustrative
-  placeholders; swap in real figures.
-- **Bio, dates, and role bullets** — the About and Experience sections
-  contain reasonable draft copy based on the requested structure (ACHW
-  Senior Product Manager, ACHW Admissions Manager, Oceana Day Spa Founder);
-  confirm dates and specifics with Karen before publishing.
-- **Footer** — `[City, State]` and `[Phone number]` need real values.
-- Contact email is set to `kconnelly22@hotmail.com`.
+1. Nav
+2. Hero (headshot: `assets/headshot.jpg`)
+3. About
+4. Career Highlights (stat grid)
+5. Sales & Commercial Performance
+6. Core Capabilities
+7. Experience (timeline)
+8. References (testimonials + `assets/award-photo.jpg`)
+9. Contact CTA
+10. Footer
+
+Contact email: `KConnelly.qld@outlook.com`. LinkedIn:
+`https://www.linkedin.com/in/karenconnellygoldcoast/`.
 
 ## Deploying to GitHub Pages
 
