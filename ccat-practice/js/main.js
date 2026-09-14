@@ -73,6 +73,7 @@
       this.answers = {};
       this.currentIndex = 0;
       test.questions.forEach(function (q) { this.answers[q.id] = { selectedIndex: null, timeSpentMs: 0, flagged: false }; }, this);
+      this.testStartTime = Date.now();
 
       document.getElementById('btn-prev').style.display = config.allowPrevious ? '' : 'none';
       document.getElementById('btn-skip').style.display = config.allowSkip ? '' : 'none';
@@ -133,7 +134,12 @@
       this.questionEnterTime = null;
     },
 
-    renderCurrent: function () {
+    // Re-renders the current question's DOM (options, navigator, flag label) without touching
+    // questionEnterTime or any timer. Used both by renderCurrent (below) and by in-place UI
+    // updates (selecting an option, toggling flag) that must NOT reset the active-time clock -
+    // doing so was the cause of a timing bug where every click silently discarded all the time
+    // spent reading/deliberating before it.
+    refreshQuestionUI: function () {
       var q = this.test.questions[this.currentIndex];
       var self = this;
       U.renderQuestion(this.refs, q, this.currentIndex, this.test.questions.length, this.answers[q.id], function (i) { self.selectAnswer(i); });
@@ -142,6 +148,12 @@
       flagBtn.textContent = this.answers[q.id].flagged ? 'Unflag' : 'Flag for Review';
       document.getElementById('btn-prev').disabled = this.currentIndex === 0;
       document.getElementById('btn-next').textContent = this.currentIndex === this.test.questions.length - 1 ? 'Finish' : 'Next →';
+    },
+
+    // Called only when actually navigating to a question (including the first one): this is the
+    // one place that starts the active-time clock for the question now being shown.
+    renderCurrent: function () {
+      this.refreshQuestionUI();
       this.questionEnterTime = Date.now();
       if (this.config.perQuestionTimeSeconds) this.startPerQuestionTimer();
     },
@@ -177,13 +189,13 @@
     selectAnswer: function (optionIndex) {
       var q = this.test.questions[this.currentIndex];
       this.answers[q.id].selectedIndex = optionIndex;
-      this.renderCurrent();
+      this.refreshQuestionUI();
     },
 
     toggleFlag: function () {
       var q = this.test.questions[this.currentIndex];
       this.answers[q.id].flagged = !this.answers[q.id].flagged;
-      this.renderCurrent();
+      this.refreshQuestionUI();
     },
 
     confirmSubmit: function () {
@@ -200,6 +212,9 @@
       if (this.overallTimer) this.overallTimer.stop();
       if (this.perQuestionTimer) this.perQuestionTimer.stop();
       var result = CCAT.scoring.scoreAttempt(this.test, this.answers);
+      // Independent cross-check: wall-clock time from first question shown to submission,
+      // separate from the sum of per-question active times, so a mismatch would be visible.
+      result.wallClockElapsedMs = Date.now() - this.testStartTime;
       CCAT.storage.recordAttempt(this.config.mode, this.test, result, this.config.onlyCategory || null);
       this.lastResult = result;
       this.showResults(result);

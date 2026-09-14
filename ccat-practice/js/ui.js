@@ -117,6 +117,10 @@
       statBox('Easiest category', result.easiestCategory ? (CCAT.CATEGORY_LABELS[result.easiestCategory] || result.easiestCategory) : '—'),
       statBox('Weakest category', result.weakestCategory ? (CCAT.CATEGORY_LABELS[result.weakestCategory] || result.weakestCategory) : '—')
     ]);
+    if (typeof result.wallClockElapsedMs === 'number') {
+      statsGrid.appendChild(statBox('Total test time (wall clock)', CCAT.util.fmtTime(result.wallClockElapsedMs / 1000)));
+      statsGrid.appendChild(statBox('Sum of per-question times', CCAT.util.fmtTime(result.totalTimeMs / 1000)));
+    }
     wrap.appendChild(statsGrid);
 
     var table = el('table', { class: 'category-table' });
