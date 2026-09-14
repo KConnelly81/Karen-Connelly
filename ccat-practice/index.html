@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCAT-Style Cognitive Aptitude Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============ MENU / HOME VIEW ============ -->
+  <section id="view-menu" class="view">
+    <header class="app-header">
+      <h1>Cognitive Aptitude Practice</h1>
+      <p class="subtitle">Original practice questions for an Experienced Product Manager assessment. Not affiliated with or reproducing any proprietary test.</p>
+    </header>
+
+    <div class="menu-grid">
+      <div class="menu-card menu-card-primary">
+        <h2>Full Practice Test</h2>
+        <p>50 questions &middot; 15-minute countdown &middot; auto-submits at zero &middot; mixed categories &amp; difficulty.</p>
+        <label class="seed-label">Test seed (optional - reuse to replay the exact same test)
+          <input type="text" id="seed-input" placeholder="leave blank for a fresh random test">
+        </label>
+        <button class="btn btn-primary" id="btn-start-full">Start Full Test</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>Quick Drill</h2>
+        <p>10 questions, no overall timer. A fast warm-up across all categories.</p>
+        <button class="btn" id="btn-start-quick">Start Quick Drill</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>Category Drill</h2>
+        <p>Pick one category and drill it on its own.</p>
+        <select id="category-drill-select"></select>
+        <input type="number" id="category-drill-count" value="15" min="5" max="40" step="1">
+        <button class="btn" id="btn-start-category">Start Category Drill</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>Logic Training Mode</h2>
+        <p>One logic question at a time, with an immediate visual + plain-English explanation after every answer.</p>
+        <select id="logic-pattern-select">
+          <option value="">All logic patterns</option>
+          <option value="syllogism">Categorical syllogisms (ALL / NO / SOME)</option>
+          <option value="conditional">Conditional reasoning (IF...THEN)</option>
+          <option value="ordering">Ordering / sequencing</option>
+        </select>
+        <button class="btn" id="btn-start-logic-training">Start Logic Training</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>Speed Drill</h2>
+        <p>20 questions, 18 seconds each. When time's up it auto-advances - trains you to recognise when to guess and move on.</p>
+        <button class="btn" id="btn-start-speed">Start Speed Drill</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>Progress</h2>
+        <p>Your attempt history, best/latest scores, and category trends.</p>
+        <button class="btn" id="btn-view-progress">View Progress</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TEST VIEW ============ -->
+  <section id="view-test" class="view" hidden>
+    <div class="test-topbar">
+      <div class="test-progress">QUESTION <span id="q-current">1</span> OF <span id="q-total">50</span></div>
+      <div class="test-timer" id="test-timer">TIME REMAINING <span id="timer-value">15:00</span></div>
+    </div>
+
+    <div class="test-body">
+      <div id="question-navigator" class="question-navigator"></div>
+
+      <div class="question-card">
+        <div class="question-meta">
+          <span id="q-category-badge" class="badge"></span>
+          <span id="q-difficulty-badge" class="badge badge-muted"></span>
+        </div>
+        <div id="q-prompt" class="q-prompt"></div>
+        <div id="q-text" class="q-text"></div>
+        <div id="q-options" class="q-options"></div>
+      </div>
+    </div>
+
+    <div class="test-toolbar">
+      <button class="btn btn-ghost" id="btn-prev">&larr; Previous</button>
+      <button class="btn btn-ghost" id="btn-flag">Flag for Review</button>
+      <button class="btn btn-ghost" id="btn-skip">Skip</button>
+      <button class="btn" id="btn-next">Next &rarr;</button>
+      <button class="btn btn-submit" id="btn-submit">Submit Test</button>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS VIEW ============ -->
+  <section id="view-results" class="view" hidden>
+    <div id="results-content"></div>
+  </section>
+
+  <!-- ============ REVIEW VIEW ============ -->
+  <section id="view-review" class="view" hidden>
+    <div id="review-content"></div>
+  </section>
+
+  <!-- ============ PROGRESS / HISTORY VIEW ============ -->
+  <section id="view-progress" class="view" hidden>
+    <div id="progress-content"></div>
+  </section>
+
+  <!-- ============ LOGIC TRAINING VIEW ============ -->
+  <section id="view-logic-training" class="view" hidden>
+    <div id="logic-training-content"></div>
+  </section>
+
+</div>
+
+<script src="js/rng.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/gen-logic.js"></script>
+<script src="js/gen-analogy.js"></script>
+<script src="js/gen-vocabulary.js"></script>
+<script src="js/gen-math.js"></script>
+<script src="js/gen-sequence.js"></script>
+<script src="js/gen-attention.js"></script>
+<script src="js/gen-spatial.js"></script>
+<script src="js/gen-pattern.js"></script>
+<script src="js/gen-oddoneout.js"></script>
+<script src="js/generators.js"></script>
+<script src="js/testBuilder.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
