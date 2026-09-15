@@ -39,6 +39,14 @@
     });
   }
 
+  function startAdaptiveTraining() {
+    var test = CCAT.testBuilder.buildAdaptiveTraining({ numQuestions: 20 });
+    CCAT.app.runTest(test, {
+      mode: 'adaptive', overallTimeSeconds: null, perQuestionTimeSeconds: null,
+      allowPrevious: true, allowFlag: true, allowSkip: true, autoAdvanceOnExpire: false
+    });
+  }
+
   // ---------- Logic Training Mode ----------
   var logicTrainingState = { rng: null, patternFilter: null, current: null, answered: false };
 
@@ -136,6 +144,7 @@
     startQuickDrill: startQuickDrill,
     startCategoryDrill: startCategoryDrill,
     startSpeedDrill: startSpeedDrill,
-    startLogicTraining: startLogicTraining
+    startLogicTraining: startLogicTraining,
+    startAdaptiveTraining: startAdaptiveTraining
   };
 })(typeof window !== 'undefined' ? window : global);

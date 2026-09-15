@@ -9,10 +9,15 @@
 
   // Asymmetric base shapes (no rotational or reflective symmetry), so every
   // distinct (rotation, mirror) pair below is guaranteed to look genuinely different.
+  // Every shape here is verified (see validate/shape-symmetry-check.js) to have NO rotational or
+  // reflective symmetry, so all 8 (rotation x mirror) renderings of it are guaranteed to look
+  // genuinely different - two earlier shapes ("L-block", "arrow-hook") turned out to have hidden
+  // symmetries that made some rotation/mirror combinations visually IDENTICAL and were replaced.
   var BASE_SHAPES = [
-    { name: 'L-block', points: [[20, 15], [55, 15], [55, 45], [85, 45], [85, 80], [20, 80]] },
+    { name: 'step-block', points: [[18, 12], [52, 12], [52, 34], [88, 34], [88, 58], [63, 58], [63, 88], [18, 88]] },
     { name: 'flag', points: [[35, 10], [42, 10], [42, 90], [30, 90], [30, 80], [38, 78], [38, 40], [70, 40], [55, 22], [38, 22]] },
-    { name: 'arrow-hook', points: [[15, 50], [45, 20], [45, 38], [85, 38], [85, 62], [45, 62], [45, 80]] }
+    { name: 'zigzag', points: [[12, 20], [38, 20], [38, 45], [65, 45], [65, 15], [90, 15], [90, 80], [55, 80], [55, 58], [12, 58]] },
+    { name: 'boot', points: [[20, 10], [42, 10], [42, 55], [85, 55], [85, 90], [20, 90]] }
   ];
 
   function svgWrap(inner, size) {
@@ -139,9 +144,88 @@
     return hex === '#ef4444' ? 'red' : hex === '#3b82f6' ? 'blue' : 'green';
   }
 
-  function generateSpatialQuestion(rng, difficulty) {
-    var q = rng.bool(0.5) ? genRotationRecognition(rng, difficulty) : genMatrixCompletion(rng, difficulty);
-    return q;
+  // ---------- 3. Reflection recognition (mirror image, explicitly separate from rotation) ----------
+  function genReflectionRecognition(rng, difficulty) {
+    var shape = rng.pick(BASE_SHAPES);
+    var baseDeg = difficulty === 'easy' ? 0 : rng.pick([0, 90, 180, 270]);
+    var correctConfig = { deg: baseDeg, mirror: true };
+    var allConfigs = [];
+    [0, 90, 180, 270].forEach(function (d) { [false, true].forEach(function (m) { allConfigs.push({ deg: d, mirror: m }); }); });
+    var remaining = rng.shuffle(allConfigs.filter(function (c) { return !(c.deg === baseDeg && c.mirror); }));
+    // always include the "same rotation, no mirror" trap - the single most common confusion
+    var forcedTrap = { deg: baseDeg, mirror: false };
+    var pool = [forcedTrap].concat(remaining.filter(function (c) { return !(c.deg === forcedTrap.deg && !c.mirror); }));
+    var distractorConfigs = pool.slice(0, 4);
+
+    var optionObjs = [{ cfg: correctConfig, ok: true }].concat(distractorConfigs.map(function (c) { return { cfg: c, ok: false }; }));
+    var shuffled = rng.shuffle(optionObjs);
+    var correctIndex = shuffled.findIndex(function (o) { return o.ok; });
+
+    return {
+      category: 'spatial', subtype: 'reflection', difficulty: difficulty,
+      prompt: 'Reference shape:\n' + renderShape(shape.points, { rotateDeg: baseDeg, mirror: false, fill: '#0891b2' }),
+      promptIsHtml: true,
+      question: 'Which option shows the reference shape REFLECTED (its mirror image), with no rotation applied?',
+      optionsHtml: shuffled.map(function (o) { return renderShape(shape.points, { rotateDeg: o.cfg.deg, mirror: o.cfg.mirror, fill: o.cfg.ok ? '#0891b2' : '#06b6d4' }); }),
+      correctIndex: correctIndex,
+      explanation: 'The correct option is a mirror image of the reference shape at the same orientation - every point is flipped left-right, nothing is turned. A shape that is only rotated (not flipped) will never exactly match a true reflection unless the shape itself is symmetric.',
+      fastMethod: 'Pick one asymmetric feature (e.g. which side the "hook" sticks out from) - in a true reflection that feature flips to the opposite side; in a rotation it moves around but keeps the same handedness.'
+    };
+  }
+
+  // ---------- 4. "What transformation occurred?" (names the change: rotation / reflection / none) ----------
+  var TRANSFORM_LABELS = {
+    '0-false': 'No change (identical)',
+    '90-false': 'Rotated 90° clockwise',
+    '180-false': 'Rotated 180°',
+    '270-false': 'Rotated 270° clockwise',
+    '0-true': 'Reflected (mirror image), no rotation',
+    '90-true': 'Reflected, then rotated 90° clockwise',
+    '180-true': 'Reflected, then rotated 180°',
+    '270-true': 'Reflected, then rotated 270° clockwise'
+  };
+
+  function genTransformIdentify(rng, difficulty) {
+    var shape = rng.pick(BASE_SHAPES);
+    var options4 = difficulty === 'easy' ? [{ deg: 0, mirror: false }, { deg: 90, mirror: false }, { deg: 180, mirror: false }, { deg: 0, mirror: true }] :
+      [{ deg: 0, mirror: false }, { deg: 90, mirror: false }, { deg: 180, mirror: false }, { deg: 270, mirror: false }, { deg: 0, mirror: true }, { deg: 90, mirror: true }, { deg: 180, mirror: true }, { deg: 270, mirror: true }];
+    var actual = rng.pick(options4);
+    var key = actual.deg + '-' + actual.mirror;
+    var correctLabel = TRANSFORM_LABELS[key];
+
+    var otherKeys = Object.keys(TRANSFORM_LABELS).filter(function (k) { return k !== key; });
+    var distractorKeys = rng.sample(otherKeys, 4);
+
+    var optionObjs = [{ label: correctLabel, ok: true }].concat(distractorKeys.map(function (k) { return { label: TRANSFORM_LABELS[k], ok: false }; }));
+    var shuffled = rng.shuffle(optionObjs);
+    var correctIndex = shuffled.findIndex(function (o) { return o.ok; });
+
+    var pairSvg = '<div class="seq-row">' +
+      renderShape(shape.points, { rotateDeg: 0, mirror: false, fill: '#4f46e5', size: 90 }) +
+      '<span class="seq-arrow">→</span>' +
+      renderShape(shape.points, { rotateDeg: actual.deg, mirror: actual.mirror, fill: '#ea580c', size: 90 }) +
+      '</div>';
+
+    return {
+      category: 'spatial', subtype: 'transform-id', difficulty: difficulty,
+      prompt: pairSvg, promptIsHtml: true,
+      question: 'Which single transformation turns the first (purple) shape into the second (orange) shape?',
+      options: shuffled.map(function (o) { return o.label; }),
+      correctIndex: correctIndex,
+      explanation: 'The second shape is the first ' + correctLabel.toLowerCase() + '. Track one distinctive feature of the shape (e.g. which end has the notch) to see exactly how it moved.',
+      fastMethod: 'Ask two questions in order: (1) has the shape been flipped (mirrored) as well as turned? (2) by how many quarter-turns has it rotated? Together those two answers name the transformation.'
+    };
+  }
+
+  var SPATIAL_SUBTYPE_FN = { rotation: genRotationRecognition, matrix: genMatrixCompletion, reflection: genReflectionRecognition, 'transform-id': genTransformIdentify };
+
+  function generateSpatialQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && SPATIAL_SUBTYPE_FN[forceSubtype]) return SPATIAL_SUBTYPE_FN[forceSubtype](rng, difficulty);
+    var roll = rng.float();
+    if (roll < 0.35) return genRotationRecognition(rng, difficulty);
+    if (roll < 0.6) return genMatrixCompletion(rng, difficulty);
+    if (roll < 0.8) return genReflectionRecognition(rng, difficulty);
+    return genTransformIdentify(rng, difficulty);
   }
 
   CCAT.generators = CCAT.generators || {};

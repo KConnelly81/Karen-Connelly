@@ -87,7 +87,10 @@
     return map[rel] || rel;
   }
 
-  function generateAnalogyQuestion(rng, difficulty) {
+  var SUBTYPE_FN = { 'fill-blank': genFillBlank, 'same-relationship': genSamePair };
+
+  function generateAnalogyQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && SUBTYPE_FN[forceSubtype]) return SUBTYPE_FN[forceSubtype](rng, difficulty);
     var q = rng.bool(0.6) ? genFillBlank(rng, difficulty) : genSamePair(rng, difficulty);
     if (!q) q = genFillBlank(rng, difficulty) || genSamePair(rng, difficulty);
     return q;

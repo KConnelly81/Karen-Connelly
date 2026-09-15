@@ -90,13 +90,15 @@
   // ---------- Results screen ----------
   function pct(n, d) { return d > 0 ? Math.round((n / d) * 100) : 0; }
 
-  function categoryRow(cat, label, breakdown) {
+  function topCategoryRow(cat, breakdown, timeBreakdown) {
     var c = breakdown[cat];
     if (!c || c.total === 0) return null;
+    var avgTime = timeBreakdown && timeBreakdown[cat] ? timeBreakdown[cat] : 0;
     return el('tr', {}, [
-      el('td', { text: label }),
+      el('td', { text: CCAT.TOP_CATEGORY_LABELS[cat] || cat }),
       el('td', { text: c.correct + ' / ' + c.total }),
-      el('td', { text: pct(c.correct, c.total) + '%' })
+      el('td', { text: pct(c.correct, c.total) + '%' }),
+      el('td', { text: avgTime.toFixed(1) + 's' })
     ]);
   }
 
@@ -104,67 +106,84 @@
     clear(container);
     var wrap = el('div', { class: 'results-wrap' });
 
-    wrap.appendChild(el('h2', { text: 'Results' }));
+    wrap.appendChild(el('h2', { text: 'RAW SCORE' }));
     wrap.appendChild(el('div', { class: 'score-hero', text: result.correct + ' / ' + result.total }));
-    wrap.appendChild(el('div', { class: 'score-sub', text: result.percentCorrect + '% correct' }));
+    wrap.appendChild(el('div', { class: 'score-sub', text: result.percentCorrect + '% of all questions · ' + (result.accuracyOfAttempted === null ? '—' : result.accuracyOfAttempted + '%') + ' accuracy of attempted questions' }));
 
     var statsGrid = el('div', { class: 'stats-grid' }, [
-      statBox('Questions attempted', result.attempted),
+      statBox('Attempted', result.attempted),
       statBox('Correct', result.correct),
       statBox('Incorrect', result.incorrect),
       statBox('Unanswered', result.unanswered),
-      statBox('Avg. time / question', result.avgTimeSec.toFixed(1) + 's'),
-      statBox('Easiest category', result.easiestCategory ? (CCAT.CATEGORY_LABELS[result.easiestCategory] || result.easiestCategory) : '—'),
-      statBox('Weakest category', result.weakestCategory ? (CCAT.CATEGORY_LABELS[result.weakestCategory] || result.weakestCategory) : '—')
+      statBox('Accuracy of attempted', result.accuracyOfAttempted === null ? '—' : result.accuracyOfAttempted + '%'),
+      statBox('Avg. time / question', result.avgTimeSec.toFixed(1) + 's')
     ]);
     if (typeof result.wallClockElapsedMs === 'number') {
       statsGrid.appendChild(statBox('Total test time (wall clock)', CCAT.util.fmtTime(result.wallClockElapsedMs / 1000)));
-      statsGrid.appendChild(statBox('Sum of per-question times', CCAT.util.fmtTime(result.totalTimeMs / 1000)));
     }
     wrap.appendChild(statsGrid);
 
+    wrap.appendChild(el('h3', { text: 'MARKS LOST' }));
+    wrap.appendChild(el('div', { class: 'stats-grid' }, [
+      statBox('Lost to incorrect answers', result.marksLostIncorrect),
+      statBox('Lost to unanswered questions', result.marksLostUnanswered),
+      statBox('Easiest category', result.easiestCategory ? (CCAT.CATEGORY_LABELS[result.easiestCategory] || result.easiestCategory) : '—'),
+      statBox('Weakest category', result.weakestCategory ? (CCAT.CATEGORY_LABELS[result.weakestCategory] || result.weakestCategory) : '—')
+    ]));
+
+    wrap.appendChild(el('h3', { text: 'BY CATEGORY (official CCAT groups)' }));
+    var topTable = el('table', { class: 'category-table' });
+    topTable.appendChild(el('thead', {}, [el('tr', {}, [el('th', { text: 'Category' }), el('th', { text: 'Correct' }), el('th', { text: 'Score' }), el('th', { text: 'Avg. time' })])]));
+    var topBody = el('tbody');
+    CCAT.TOP_CATEGORY_ORDER.forEach(function (cat) {
+      var row = topCategoryRow(cat, result.topCategoryBreakdown, result.avgTimeByTopCategory);
+      if (row) topBody.appendChild(row);
+    });
+    topTable.appendChild(topBody);
+    wrap.appendChild(topTable);
+
+    var details = el('details', { class: 'detail-disclosure' });
+    details.appendChild(el('summary', { text: 'Detailed subcategory breakdown' }));
     var table = el('table', { class: 'category-table' });
-    var thead = el('tr', {}, [el('th', { text: 'Category' }), el('th', { text: 'Correct' }), el('th', { text: 'Score' })]);
+    var thead = el('tr', {}, [el('th', { text: 'Category' }), el('th', { text: 'Correct' }), el('th', { text: 'Score' }), el('th', { text: 'Avg. time' })]);
     table.appendChild(el('thead', {}, [thead]));
     var tbody = el('tbody');
     CCAT.CATEGORY_ORDER.forEach(function (cat) {
-      var row = categoryRow(cat, CCAT.CATEGORY_LABELS[cat], result.categoryBreakdown);
-      if (row) tbody.appendChild(row);
-    });
-    table.appendChild(tbody);
-    wrap.appendChild(el('h3', { text: 'By category' }));
-    wrap.appendChild(table);
-
-    var timeTable = el('table', { class: 'category-table' });
-    var timeHead = el('tr', {}, [el('th', { text: 'Category' }), el('th', { text: 'Avg. time / question' })]);
-    timeTable.appendChild(el('thead', {}, [timeHead]));
-    var timeBody = el('tbody');
-    CCAT.CATEGORY_ORDER.forEach(function (cat) {
       var c = result.categoryBreakdown[cat];
       if (!c || c.total === 0) return;
-      timeBody.appendChild(el('tr', {}, [el('td', { text: CCAT.CATEGORY_LABELS[cat] }), el('td', { text: (result.avgTimeByCategory[cat] || 0).toFixed(1) + 's' })]));
+      tbody.appendChild(el('tr', {}, [
+        el('td', { text: CCAT.CATEGORY_LABELS[cat] }), el('td', { text: c.correct + ' / ' + c.total }),
+        el('td', { text: pct(c.correct, c.total) + '%' }), el('td', { text: (result.avgTimeByCategory[cat] || 0).toFixed(1) + 's' })
+      ]));
     });
-    timeTable.appendChild(timeBody);
-    wrap.appendChild(el('h3', { text: 'Time by category' }));
-    wrap.appendChild(timeTable);
+    table.appendChild(tbody);
+    details.appendChild(table);
+    wrap.appendChild(details);
 
-    if (result.incorrectDespiteTime.length > 0) {
-      wrap.appendChild(el('h3', { text: 'Answered incorrectly despite spending a long time' }));
+    function timeList(title, items, note) {
+      if (!items || items.length === 0) return;
+      wrap.appendChild(el('h3', { text: title }));
+      if (note) wrap.appendChild(el('p', { class: 'muted-note', text: note }));
       var list = el('ul', { class: 'flag-list' });
-      result.incorrectDespiteTime.slice(0, 6).forEach(function (r) {
+      items.slice(0, 6).forEach(function (r) {
         list.appendChild(el('li', { text: (CCAT.CATEGORY_LABELS[r.category] || r.category) + ' — ' + (r.timeSpentMs / 1000).toFixed(1) + 's — "' + truncate(r.question, 70) + '"' }));
       });
       wrap.appendChild(list);
     }
+    timeList('QUESTIONS I SHOULD PROBABLY HAVE SKIPPED', result.shouldHaveSkipped, 'Wrong, and took much longer than the pace needed to finish on time - a candidate for "guess and move on" next time.');
+    timeList('QUESTIONS OVER 30 SECONDS', result.over30sQuestions);
+    timeList('ANSWERED CORRECTLY IN UNDER 10 SECONDS', result.correctUnder10sQuestions, 'Good pace - these show what "on target" looks like for you.');
 
-    if (result.mostTimeQuestions.length > 0) {
-      wrap.appendChild(el('h3', { text: 'Most time spent' }));
-      var list2 = el('ul', { class: 'flag-list' });
-      result.mostTimeQuestions.slice(0, 5).forEach(function (r) {
-        list2.appendChild(el('li', { text: (r.timeSpentMs / 1000).toFixed(1) + 's — ' + (CCAT.CATEGORY_LABELS[r.category] || r.category) + ' — "' + truncate(r.question, 70) + '"' }));
-      });
-      wrap.appendChild(list2);
-    }
+    wrap.appendChild(el('h3', { text: 'NEXT 30-MINUTE TRAINING PLAN' }));
+    var plan = CCAT.dashboard.buildNext30MinPlan(result);
+    var planList = el('div', { class: 'plan-item-list' });
+    plan.forEach(function (item) {
+      var row = el('div', { class: 'plan-item-row' });
+      row.appendChild(el('span', { text: item.label }));
+      row.appendChild(el('button', { class: 'btn btn-primary', text: 'Start', onclick: function () { opts.onStartPlanItem(item); } }));
+      planList.appendChild(row);
+    });
+    wrap.appendChild(planList);
 
     var actions = el('div', { class: 'results-actions' }, [
       el('button', { class: 'btn btn-primary', text: 'Review Answers', onclick: opts.onReview }),
@@ -230,13 +249,21 @@
         card.appendChild(visualDiv);
       }
 
+      var correctAnswerText = r.optionsHtml ? '(the option outlined in green above)' : r.options[r.correctIndex];
+      var metaGrid = el('div', { class: 'feedback-meta-grid' }, [
+        el('div', { class: 'stat-box' }, [el('div', { class: 'stat-value', text: correctAnswerText }), el('div', { class: 'stat-label', text: 'CORRECT ANSWER' })]),
+        el('div', { class: 'stat-box' }, [el('div', { class: 'stat-value', text: (r.timeSpentMs / 1000).toFixed(1) + 's' }), el('div', { class: 'stat-label', text: 'YOUR TIME' })]),
+        el('div', { class: 'stat-box' }, [el('div', { class: 'stat-value', text: (r.targetTimeSec || '—') + 's' }), el('div', { class: 'stat-label', text: 'TARGET TIME' })])
+      ]);
+      card.appendChild(metaGrid);
+
       var expl = el('div', { class: 'review-explanation' });
-      expl.innerHTML = '<strong>Explanation:</strong> ' + escapeHtml(r.explanation);
+      expl.innerHTML = '<strong>WHY:</strong> ' + escapeHtml(r.explanation);
       card.appendChild(expl);
 
       if (r.fastMethod) {
         var fast = el('div', { class: 'review-fastmethod' });
-        fast.innerHTML = '<strong>Fastest approach:</strong> ' + escapeHtml(r.fastMethod);
+        fast.innerHTML = '<strong>FASTEST WAY TO SOLVE THIS:</strong> ' + escapeHtml(r.fastMethod);
         card.appendChild(fast);
       }
 

@@ -52,6 +52,9 @@
         CCAT.modes.startLogicTraining(pattern || null);
       });
       document.getElementById('btn-start-speed').addEventListener('click', function () { CCAT.modes.startSpeedDrill(); });
+      document.getElementById('btn-start-adaptive').addEventListener('click', function () { CCAT.modes.startAdaptiveTraining(); });
+      document.getElementById('btn-start-trainme').addEventListener('click', function () { self.showView('view-train-me'); CCAT.trainMe.start(); });
+      document.getElementById('btn-start-recognition').addEventListener('click', function () { self.showView('view-recognition'); CCAT.recognitionDrill.start(); });
       document.getElementById('btn-view-progress').addEventListener('click', function () { self.showProgress(); });
 
       document.getElementById('btn-prev').addEventListener('click', function () { self.prevQuestion(); });
@@ -64,6 +67,15 @@
     showView: function (id) {
       document.querySelectorAll('.view').forEach(function (v) { v.hidden = true; });
       document.getElementById(id).hidden = false;
+      if (id === 'view-menu') this.refreshDashboard();
+    },
+
+    refreshDashboard: function () {
+      var self = this;
+      CCAT.dashboard.render(document.getElementById('dashboard-content'), {
+        onRefresh: function () { self.refreshDashboard(); },
+        onTrainFamily: function (familyKey) { self.startTopicForFamily(familyKey); }
+      });
     },
 
     // ---------- running a multi-question test ----------
@@ -74,6 +86,9 @@
       this.currentIndex = 0;
       test.questions.forEach(function (q) { this.answers[q.id] = { selectedIndex: null, timeSpentMs: 0, flagged: false }; }, this);
       this.testStartTime = Date.now();
+      this.milestonesFired = {};
+      document.getElementById('endgame-banner').hidden = true;
+      document.getElementById('milestone-toast').hidden = true;
 
       document.getElementById('btn-prev').style.display = config.allowPrevious ? '' : 'none';
       document.getElementById('btn-skip').style.display = config.allowSkip ? '' : 'none';
@@ -99,6 +114,44 @@
       el2.textContent = CCAT.util.fmtTime(remainingSeconds);
       var wrap = document.getElementById('test-timer');
       wrap.classList.toggle('timer-urgent', remainingSeconds <= 60);
+      if (this.config.mode === 'full') this.checkTimingMilestones(remainingSeconds);
+    },
+
+    // Unobtrusive progress milestones plus an unmissable (but never automatic) endgame reminder.
+    // Fires each threshold exactly once per test via this.milestonesFired.
+    checkTimingMilestones: function (remainingSeconds) {
+      var self = this;
+      [720, 540, 360, 180].forEach(function (threshold) {
+        if (remainingSeconds <= threshold && !self.milestonesFired[threshold]) {
+          self.milestonesFired[threshold] = true;
+          self.showMilestoneToast(Math.round(threshold / 60) + ' minutes remaining');
+        }
+      });
+
+      var banner = document.getElementById('endgame-banner');
+      if (remainingSeconds <= 60) {
+        var unanswered = this.test.questions.filter(function (q) { return this.answers[q.id].selectedIndex === null; }, this).length;
+        if (remainingSeconds <= 20) {
+          banner.textContent = unanswered > 0
+            ? '⚠ ' + unanswered + ' QUESTION' + (unanswered === 1 ? '' : 'S') + ' UNANSWERED - ENTER YOUR BEST GUESSES NOW'
+            : '✓ Everything is answered - use the remaining time to review flagged questions.';
+          banner.classList.toggle('endgame-banner-critical', unanswered > 0);
+        } else {
+          banner.textContent = '⚠ 60 SECONDS LEFT - DO NOT LEAVE QUESTIONS UNANSWERED';
+          banner.classList.remove('endgame-banner-critical');
+        }
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+      }
+    },
+
+    showMilestoneToast: function (message) {
+      var toast = document.getElementById('milestone-toast');
+      toast.textContent = message.toUpperCase();
+      toast.hidden = false;
+      clearTimeout(this._milestoneToastTimer);
+      this._milestoneToastTimer = setTimeout(function () { toast.hidden = true; }, 5000);
     },
 
     startPerQuestionTimer: function () {
@@ -226,8 +279,29 @@
       U.renderResults(document.getElementById('results-content'), result, {
         onReview: function () { self.showReview(); },
         onRetake: function () { self.retake(); },
-        onMenu: function () { self.showView('view-menu'); }
+        onMenu: function () { self.showView('view-menu'); },
+        onStartPlanItem: function (item) { self.startPlanItem(item); }
       });
+    },
+
+    startTopicForFamily: function (familyKey) {
+      var match = CCAT.TRAIN_TOPICS.filter(function (t) { return t.families.indexOf(familyKey) !== -1; });
+      var topicId = match.length > 0 ? match[0].id : null;
+      this.showView('view-train-me');
+      if (topicId) CCAT.trainMe.startTopic(topicId); else CCAT.trainMe.start();
+    },
+
+    startTopicForBucket: function (bucket) {
+      var match = CCAT.TRAIN_TOPICS.filter(function (t) { var fam = CCAT.familyById[t.families[0]]; return fam && fam.bucket === bucket; });
+      this.showView('view-train-me');
+      if (match.length > 0) CCAT.trainMe.startTopic(match[0].id); else CCAT.trainMe.start();
+    },
+
+    startPlanItem: function (item) {
+      if (item.type === 'trainme' && item.topicId) { this.showView('view-train-me'); CCAT.trainMe.startTopic(item.topicId); }
+      else if (item.type === 'trainme-bucket') this.startTopicForBucket(item.bucket);
+      else if (item.type === 'recognition') { this.showView('view-recognition'); CCAT.recognitionDrill.start(); }
+      else { this.showView('view-train-me'); CCAT.trainMe.start(); }
     },
 
     retake: function () {
@@ -235,6 +309,7 @@
       if (cfg.mode === 'full') CCAT.modes.startFullTest();
       else if (cfg.mode === 'quick') CCAT.modes.startQuickDrill();
       else if (cfg.mode === 'speed') CCAT.modes.startSpeedDrill();
+      else if (cfg.mode === 'adaptive') CCAT.modes.startAdaptiveTraining();
       else if (cfg.mode === 'category') CCAT.modes.startCategoryDrill(cfg.onlyCategory, this.test.questions.length);
     },
 

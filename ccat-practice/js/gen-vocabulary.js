@@ -104,13 +104,72 @@
     return null;
   }
 
-  function generateVocabularyQuestion(rng, difficulty) {
+  function genDefinitionMatch(rng, difficulty) {
+    for (var attempt = 0; attempt < 25; attempt++) {
+      var entry = rng.pick(D.vocabWords);
+      if (!entry.definition) continue;
+      var excludeSet = new Set([entry.word]);
+      var numOptions = difficulty === 'easy' ? 4 : 5;
+      var distractorPool = D.vocabWords.filter(function (e) { return e !== entry; }).map(function (e) { return e.word; });
+      var distractors = rng.sample(distractorPool, numOptions - 1);
+      if (distractors.length < numOptions - 1) continue;
+
+      var optionObjs = [{ text: entry.word, ok: true }].concat(distractors.map(function (w) { return { text: w, ok: false }; }));
+      var shuffled = rng.shuffle(optionObjs);
+      var correctIndex = shuffled.findIndex(function (o) { return o.ok; });
+
+      return {
+        category: 'verbal', subtype: 'vocab-definition', difficulty: difficulty,
+        prompt: '',
+        question: 'Which word means: "' + entry.definition + '"?',
+        options: shuffled.map(function (o) { return capitalize(o.text); }),
+        correctIndex: correctIndex,
+        explanation: '"' + capitalize(entry.word) + '" means ' + entry.definition + '.',
+        fastMethod: 'Turn the definition into your own one-word guess BEFORE looking at the options, then match it - this stops the wrong options from anchoring your thinking.'
+      };
+    }
+    return null;
+  }
+
+  function genSentenceCompletion(rng, difficulty) {
+    var item = rng.pick(D.sentenceCompletions);
+    var numDistractors = difficulty === 'easy' ? 3 : 4;
+    var distractors = rng.sample(item.distractors, Math.min(numDistractors, item.distractors.length));
+    var optionObjs = [{ text: item.correct, ok: true }].concat(distractors.map(function (w) { return { text: w, ok: false }; }));
+    var shuffled = rng.shuffle(optionObjs);
+    var correctIndex = shuffled.findIndex(function (o) { return o.ok; });
+
+    return {
+      category: 'verbal', subtype: 'vocab-context', difficulty: difficulty,
+      prompt: '',
+      question: 'Choose the word that best completes the sentence:\n\n' + item.sentence,
+      options: shuffled.map(function (o) { return capitalize(o.text); }),
+      correctIndex: correctIndex,
+      explanation: '"' + capitalize(item.correct) + '" is the only option that fits both the meaning and the tone of the sentence.',
+      fastMethod: 'Read the sentence and predict the kind of word needed (positive/negative, strong/mild) before reading the options - then pick the option matching that prediction.'
+    };
+  }
+
+  var SUBTYPE_FN = {
+    synonym: function (rng, difficulty) { return genSynonym(rng, difficulty, false); },
+    antonym: function (rng, difficulty) { return genSynonym(rng, difficulty, true); },
+    'odd-meaning': genOddOneOutMeaning,
+    definition: genDefinitionMatch,
+    context: genSentenceCompletion
+  };
+
+  function generateVocabularyQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && SUBTYPE_FN[forceSubtype]) {
+      return SUBTYPE_FN[forceSubtype](rng, difficulty);
+    }
     var roll = rng.float();
     var q;
-    if (roll < 0.4) q = genSynonym(rng, difficulty, false);
-    else if (roll < 0.75) q = genSynonym(rng, difficulty, true);
-    else q = genOddOneOutMeaning(rng, difficulty);
-    if (!q) q = genSynonym(rng, difficulty, false) || genSynonym(rng, difficulty, true) || genOddOneOutMeaning(rng, difficulty);
+    if (roll < 0.3) q = genSynonym(rng, difficulty, false);
+    else if (roll < 0.55) q = genSynonym(rng, difficulty, true);
+    else if (roll < 0.7) q = genOddOneOutMeaning(rng, difficulty);
+    else if (roll < 0.85) q = genDefinitionMatch(rng, difficulty);
+    else q = genSentenceCompletion(rng, difficulty);
+    if (!q) q = genSynonym(rng, difficulty, false) || genSynonym(rng, difficulty, true) || genOddOneOutMeaning(rng, difficulty) || genDefinitionMatch(rng, difficulty) || genSentenceCompletion(rng, difficulty);
     return q;
   }
 

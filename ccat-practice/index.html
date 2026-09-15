@@ -15,17 +15,38 @@
   <section id="view-menu" class="view">
     <header class="app-header">
       <h1>Cognitive Aptitude Practice</h1>
-      <p class="subtitle">Original practice questions for an Experienced Product Manager assessment. Not affiliated with or reproducing any proprietary test.</p>
+      <p class="subtitle">Original practice questions modelled on the official Criteria Cognitive Aptitude Test (CCAT) format. Not affiliated with Criteria Corp and does not reproduce any proprietary question.</p>
     </header>
 
+    <div id="dashboard-content"></div>
+
+    <h2 class="section-title">Practice modes</h2>
     <div class="menu-grid">
       <div class="menu-card menu-card-primary">
-        <h2>Full Practice Test</h2>
-        <p>50 questions &middot; 15-minute countdown &middot; auto-submits at zero &middot; mixed categories &amp; difficulty.</p>
+        <h2>Full Simulation</h2>
+        <p>50 questions &middot; 15-minute countdown &middot; auto-submits at zero &middot; realistic mixed CCAT-style test, not weighted to your weak areas.</p>
         <label class="seed-label">Test seed (optional - reuse to replay the exact same test)
           <input type="text" id="seed-input" placeholder="leave blank for a fresh random test">
         </label>
-        <button class="btn btn-primary" id="btn-start-full">Start Full Test</button>
+        <button class="btn btn-primary" id="btn-start-full">Start Full Simulation</button>
+      </div>
+
+      <div class="menu-card menu-card-primary">
+        <h2>Adaptive Training</h2>
+        <p>20 questions, no overall timer. Automatically weighted toward whatever is currently costing you the most marks.</p>
+        <button class="btn btn-primary" id="btn-start-adaptive">Start Adaptive Training</button>
+      </div>
+
+      <div class="menu-card menu-card-primary">
+        <h2>Train Me</h2>
+        <p>Pick one skill. Learn the rule and a worked shortcut, try one untimed question with instant feedback, then 3 more, then a timed set - and see whether you improved.</p>
+        <button class="btn btn-primary" id="btn-start-trainme">Start Train Me</button>
+      </div>
+
+      <div class="menu-card">
+        <h2>18-Second Drill</h2>
+        <p>One question at a time, 18-second visual countdown. You explicitly choose ANSWER or GUESS &amp; MOVE - trains the instinct to bail on a bad question fast.</p>
+        <button class="btn" id="btn-start-recognition">Start 18-Second Drill</button>
       </div>
 
       <div class="menu-card">
@@ -56,13 +77,13 @@
 
       <div class="menu-card">
         <h2>Speed Drill</h2>
-        <p>20 questions, 18 seconds each. When time's up it auto-advances - trains you to recognise when to guess and move on.</p>
+        <p>20 questions, 18 seconds each. When time's up it auto-advances - trains raw pace.</p>
         <button class="btn" id="btn-start-speed">Start Speed Drill</button>
       </div>
 
       <div class="menu-card">
         <h2>Progress</h2>
-        <p>Your attempt history, best/latest scores, and category trends.</p>
+        <p>Your full attempt history, best/latest scores, and category trends.</p>
         <button class="btn" id="btn-view-progress">View Progress</button>
       </div>
     </div>
@@ -74,6 +95,8 @@
       <div class="test-progress">QUESTION <span id="q-current">1</span> OF <span id="q-total">50</span></div>
       <div class="test-timer" id="test-timer">TIME REMAINING <span id="timer-value">15:00</span></div>
     </div>
+    <div id="milestone-toast" class="milestone-toast" hidden></div>
+    <div id="endgame-banner" class="endgame-banner" hidden></div>
 
     <div class="test-body">
       <div id="question-navigator" class="question-navigator"></div>
@@ -118,6 +141,16 @@
     <div id="logic-training-content"></div>
   </section>
 
+  <!-- ============ TRAIN ME VIEW ============ -->
+  <section id="view-train-me" class="view" hidden>
+    <div id="train-me-content"></div>
+  </section>
+
+  <!-- ============ 18-SECOND RECOGNITION DRILL VIEW ============ -->
+  <section id="view-recognition" class="view" hidden>
+    <div id="recognition-content"></div>
+  </section>
+
 </div>
 
 <script src="js/rng.js"></script>
@@ -138,6 +171,9 @@
 <script src="js/scoring.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/trainMe.js"></script>
+<script src="js/recognitionDrill.js"></script>
 <script src="js/modes.js"></script>
 <script src="js/main.js"></script>
 </body>

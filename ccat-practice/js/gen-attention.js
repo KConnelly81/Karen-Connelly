@@ -139,7 +139,10 @@
     };
   }
 
-  function generateAttentionQuestion(rng, difficulty) {
+  var ATTENTION_SUBTYPE_FN = { 'exact-match': genExactMatch, 'odd-different': genOddOneDifferent, 'char-count': genCharacterCount };
+
+  function generateAttentionQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && ATTENTION_SUBTYPE_FN[forceSubtype]) return ATTENTION_SUBTYPE_FN[forceSubtype](rng, difficulty);
     var roll = rng.float();
     var q;
     if (roll < 0.45) q = genExactMatch(rng, difficulty);

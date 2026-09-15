@@ -131,7 +131,10 @@
     };
   }
 
-  function generatePatternQuestion(rng, difficulty) {
+  var PATTERN_SUBTYPE_FN = { 'pattern-rotation': genRotationSequence, 'pattern-sides': genSidesProgression, 'pattern-color': genColorCycle };
+
+  function generatePatternQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && PATTERN_SUBTYPE_FN[forceSubtype]) return PATTERN_SUBTYPE_FN[forceSubtype](rng, difficulty);
     var roll = rng.float();
     if (roll < 0.4) return genRotationSequence(rng, difficulty);
     if (roll < 0.7) return genSidesProgression(rng, difficulty);

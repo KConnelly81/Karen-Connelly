@@ -298,15 +298,95 @@
     };
   }
 
+  // ---------------- Missing-value-from-average (the classic "average x count = total" shortcut) ----------------
+  function tplAverageMissing(rng, difficulty) {
+    var n = difficulty === 'easy' ? 3 : (difficulty === 'difficult' ? 5 : 4);
+    var known = [];
+    for (var i = 0; i < n - 1; i++) known.push(rng.int(10, 90));
+    var missing = rng.int(10, 90);
+    var total = known.reduce(function (a, b) { return a + b; }, 0) + missing;
+    var avg = U.round2(total / n);
+    // re-derive the correct missing value FROM the (possibly rounded) average, so the question
+    // is always internally consistent even after rounding
+    var correct = U.round2(avg * n - known.reduce(function (a, b) { return a + b; }, 0));
+    var distractors = [U.round2(avg), U.round2(avg * (n - 1) - known.reduce(function (a, b) { return a + b; }, 0)), U.round2(total / n + (known[0] || 0))];
+    var built = buildNumericOptions(rng, correct, distractors, fmtNum, 5);
+    return {
+      category: 'math', subtype: 'average-missing', difficulty: difficulty,
+      question: 'The average of ' + n + ' numbers is ' + avg + '. ' + (n - 1) + ' of them are ' + known.join(', ') + '. What is the remaining number?',
+      options: built.options, correctIndex: built.correctIndex,
+      explanation: 'Total of all ' + n + ' numbers = average × count = ' + avg + ' × ' + n + ' = ' + U.round2(avg * n) + '. Subtract the known numbers (' + known.join(' + ') + ' = ' + known.reduce(function (a, b) { return a + b; }, 0) + '): ' + U.round2(avg * n) + ' − ' + known.reduce(function (a, b) { return a + b; }, 0) + ' = ' + correct + '.',
+      fastMethod: 'Shortcut: average × number of items = total. Get the total first, then subtract every known value - never try to solve for the missing number directly.'
+    };
+  }
+
+  // ---------------- Basic algebra ----------------
+  function tplLinearEquation(rng, difficulty) {
+    var x = rng.int(2, 15);
+    var a = rng.int(2, difficulty === 'easy' ? 6 : 9);
+    var b = rng.int(1, 20) * rng.sign();
+    var result = a * x + b;
+    var bText = b >= 0 ? ' + ' + b : ' − ' + Math.abs(b);
+    var correct = x;
+    var distractors = [x + 1, x - 1, U.round2((result + b) / a), U.round2(result / a)];
+    var built = buildNumericOptions(rng, correct, distractors, fmtNum, 5);
+    return {
+      category: 'math', subtype: 'algebra-linear', difficulty: difficulty,
+      question: 'If ' + a + 'x' + bText + ' = ' + result + ', what is x?',
+      options: built.options, correctIndex: built.correctIndex,
+      explanation: (b >= 0 ? 'Subtract ' + b : 'Add ' + Math.abs(b)) + ' ' + (b >= 0 ? 'from' : 'to') + ' both sides: ' + a + 'x = ' + (result - b) + '. Divide by ' + a + ': x = ' + correct + '.',
+      fastMethod: 'Undo the operations in reverse order: move the added/subtracted number to the other side first, then divide by the coefficient of x.'
+    };
+  }
+
+  function tplTwoStepWordAlgebra(rng, difficulty) {
+    var x = rng.int(3, 12);
+    var multiplier = rng.int(2, 5);
+    var extra = rng.int(3, 25);
+    var total = multiplier * x + extra;
+    var p1 = person(rng);
+    var correct = x;
+    var distractors = [total - extra, U.round2(total / multiplier), x + extra, x * multiplier];
+    var built = buildNumericOptions(rng, correct, distractors, fmtNum, 5);
+    return {
+      category: 'math', subtype: 'algebra-word', difficulty: difficulty,
+      question: p1 + ' buys some notebooks priced the same, then pays an extra $' + extra + ' for a bag. In total ' + p1 + ' spends $' + total + ', and each notebook costs $' + multiplier + '. How many notebooks did ' + p1 + ' buy?',
+      options: built.options, correctIndex: built.correctIndex,
+      explanation: 'Let x = number of notebooks. ' + multiplier + 'x + ' + extra + ' = ' + total + ' → ' + multiplier + 'x = ' + (total - extra) + ' → x = ' + correct + '.',
+      fastMethod: 'Strip away the flat extra cost first (subtract it from the total), then divide by the per-item price.'
+    };
+  }
+
+  var TEMPLATES_BY_NAME = {
+    'percent-of': tplPercentOf,
+    'percent-change': tplPercentIncreaseDecrease,
+    'percent-reverse': tplFindOriginalFromPercent,
+    'ratio-split': tplRatioSplit,
+    'ratio-scale': tplRatioScale,
+    'fraction-of': tplFractionOf,
+    'work-rate': tplWorkRate,
+    'distance-speed-time': tplDistanceSpeedTime,
+    average: tplAverage,
+    'average-missing': tplAverageMissing,
+    proportion: tplProportion,
+    'sum-difference': tplSumDifference,
+    'simple-interest': tplSimpleInterest,
+    'discount-chain': tplDiscountChain,
+    'algebra-linear': tplLinearEquation,
+    'algebra-word': tplTwoStepWordAlgebra
+  };
+
   var TEMPLATES = [
     tplPercentOf, tplPercentOf, tplPercentIncreaseDecrease, tplFindOriginalFromPercent,
     tplRatioSplit, tplRatioScale, tplFractionOf, tplWorkRate, tplDistanceSpeedTime,
-    tplAverage, tplProportion, tplSumDifference, tplSimpleInterest, tplDiscountChain
+    tplAverage, tplAverageMissing, tplProportion, tplSumDifference, tplSimpleInterest, tplDiscountChain,
+    tplLinearEquation, tplTwoStepWordAlgebra
   ];
 
-  function generateMathQuestion(rng, difficulty) {
+  function generateMathQuestion(rng, difficulty, forceSubtype) {
+    var pool = forceSubtype && TEMPLATES_BY_NAME[forceSubtype] ? [TEMPLATES_BY_NAME[forceSubtype]] : TEMPLATES;
     for (var attempt = 0; attempt < 15; attempt++) {
-      var tpl = rng.pick(TEMPLATES);
+      var tpl = rng.pick(pool);
       try {
         var q = tpl(rng, difficulty);
         if (q && q.options && q.options.length >= 3 && U.uniq(q.options).length === q.options.length) {

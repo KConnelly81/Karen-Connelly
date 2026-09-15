@@ -158,7 +158,22 @@
 
   var GENERATORS = [ruleArithmetic, ruleGeometric, ruleAlternatingStep, ruleQuadraticDiffs, ruleFibonacciLike, ruleMultiplyAdd, ruleSquares];
 
-  function generateSequenceQuestion(rng, difficulty) {
+  var RULE_BY_NAME = {
+    arithmetic: ruleArithmetic, geometric: ruleGeometric, alternating: ruleAlternatingStep,
+    'quadratic-diff': ruleQuadraticDiffs, fibonacci: ruleFibonacciLike, 'multiply-add': ruleMultiplyAdd, squares: ruleSquares
+  };
+
+  function generateSequenceQuestion(rng, difficulty, forceSubtype) {
+    if (forceSubtype && RULE_BY_NAME[forceSubtype]) {
+      for (var a = 0; a < 15; a++) {
+        var r;
+        try { r = RULE_BY_NAME[forceSubtype](rng, difficulty); } catch (e) { continue; }
+        if (!r) continue;
+        var mi = r.terms.length;
+        return finish(rng, r.terms.concat([r.correct]), r.correct, r.distractors, r.ruleDesc, r.fast, difficulty, mi);
+      }
+      return null;
+    }
     var easyPool = [ruleArithmetic, ruleGeometric, ruleSquares];
     var pool = difficulty === 'easy' ? easyPool : GENERATORS;
     for (var attempt = 0; attempt < 20; attempt++) {

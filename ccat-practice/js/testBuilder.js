@@ -179,12 +179,101 @@
     return null;
   }
 
+  function generateOneFromFamily(rng, family, difficulty, usedFingerprints) {
+    var attempts = 0;
+    while (attempts < 20) {
+      attempts++;
+      var q; try { q = family.gen(rng, difficulty); } catch (e) { q = null; }
+      if (!isValidQuestion(q)) continue;
+      var fp = fingerprint(q);
+      if (usedFingerprints.has(fp)) continue;
+      usedFingerprints.add(fp);
+      q.bucket = family.bucket;
+      q.difficulty = q.difficulty || difficulty;
+      return q;
+    }
+    attempts = 0;
+    while (attempts < 8) {
+      attempts++;
+      var q2; try { q2 = family.gen(rng, difficulty); } catch (e2) { q2 = null; }
+      if (isValidQuestion(q2)) { q2.bucket = family.bucket; q2.difficulty = q2.difficulty || difficulty; return q2; }
+    }
+    return null;
+  }
+
+  // Weights question selection toward families where recent accuracy is low (and even more so
+  // when slow pacing compounds the problem), while still touching every family at least a
+  // little so the session isn't a single-skill drill unless the user picked Category Drill.
+  // Full Simulation (buildTest) never uses this - it always stays representative of the real test.
+  function buildAdaptiveTraining(options) {
+    options = options || {};
+    var numQuestions = options.numQuestions || 20;
+    var rng = new CCAT.RNG(options.seed);
+
+    var history = (CCAT.storage ? CCAT.storage.loadHistory() : []).filter(function (r) { return r.subtypeScores && Object.keys(r.subtypeScores).length > 0; }).slice(-8);
+    var agg = {};
+    history.forEach(function (r) {
+      Object.keys(r.subtypeScores).forEach(function (key) {
+        var s = r.subtypeScores[key];
+        if (!agg[key]) agg[key] = { correct: 0, total: 0, timeMs: 0 };
+        agg[key].correct += s.correct; agg[key].total += s.total;
+        agg[key].timeMs += (typeof s.timeMs === 'number' ? s.timeMs : (s.avgTimeSec || 0) * s.total * 1000);
+      });
+    });
+    var overallCorrect = 0, overallTotal = 0;
+    Object.keys(agg).forEach(function (k) { overallCorrect += agg[k].correct; overallTotal += agg[k].total; });
+    var overallAccuracy = overallTotal > 0 ? overallCorrect / overallTotal : 0.65;
+
+    var weighted = CCAT.FAMILIES.map(function (fam) {
+      var a = agg[fam.id];
+      var baseline = 0.15; // small exploration weight so untested/strong families still appear sometimes
+      var weight = baseline + 0.05; // families with no data at all get a flat, modest weight
+      if (a && a.total >= 2) {
+        var accuracy = (a.correct + 4 * overallAccuracy) / (a.total + 4); // shrink small samples toward the mean
+        var avgTimeSec = a.timeMs / a.total / 1000;
+        var target = CCAT.targetTimeFor(fam.bucket, 'moderate');
+        var pacingPenalty = avgTimeSec > target * 1.3 ? 1.6 : 1;
+        // squaring the accuracy gap makes genuinely weak families dominate the session instead of
+        // being diluted across ~45 other families with a merely-linear weight difference.
+        weight = baseline + Math.pow(Math.max(0, 1 - accuracy), 2) * 6 * pacingPenalty;
+      }
+      return { family: fam, weight: weight };
+    });
+    var totalWeight = weighted.reduce(function (s, w) { return s + w.weight; }, 0);
+
+    function pickWeightedFamily() {
+      var r = rng.float() * totalWeight;
+      for (var i = 0; i < weighted.length; i++) {
+        r -= weighted[i].weight;
+        if (r <= 0) return weighted[i].family;
+      }
+      return weighted[weighted.length - 1].family;
+    }
+
+    var difficulties = difficultySchedule(rng, numQuestions);
+    var usedFingerprints = new Set();
+    var questions = [];
+    for (var i = 0; i < numQuestions; i++) {
+      var fam = pickWeightedFamily();
+      var q = generateOneFromFamily(rng, fam, difficulties[i] || 'moderate', usedFingerprints);
+      if (!q) continue;
+      q.id = 'q' + (i + 1) + '-' + CCAT.hashStringToInt(fingerprint(q)).toString(36);
+      questions.push(q);
+    }
+
+    var categoryCounts = {};
+    questions.forEach(function (q) { categoryCounts[q.bucket] = (categoryCounts[q.bucket] || 0) + 1; });
+
+    return { seed: rng.seed, questions: questions, categoryCounts: categoryCounts, generatedAt: Date.now() };
+  }
+
   CCAT.testBuilder = {
     buildTest: buildTest,
     buildQuickDrill: buildQuickDrill,
     buildCategoryDrill: buildCategoryDrill,
     buildSpeedDrill: buildSpeedDrill,
     buildSingleLogicQuestion: buildSingleLogicQuestion,
+    buildAdaptiveTraining: buildAdaptiveTraining,
     isValidQuestion: isValidQuestion,
     DEFAULT_CATEGORY_RANGES: DEFAULT_CATEGORY_RANGES
   };

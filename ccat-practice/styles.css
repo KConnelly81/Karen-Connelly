@@ -192,9 +192,81 @@ body {
 .seq-arrow { color: var(--text-muted); font-size: 1.1rem; }
 .seq-note { display: block; text-align: center; font-family: -apple-system, sans-serif; font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
 
+.section-title { font-size: 1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 28px 0 12px; }
+
+/* ---------- Dashboard ---------- */
+.dashboard-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 8px; }
+.dashboard-title { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 16px; }
+.dashboard-hero .stat-value { font-size: 1.1rem; }
+.dashboard-settings { display: flex; gap: 20px; flex-wrap: wrap; margin: 14px 0 18px; }
+.dashboard-settings input { margin-top: 2px; }
+.muted-note { color: var(--text-muted); font-size: 0.85rem; }
+
+.last-five-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.last-five-pill { background: #eef0ff; color: var(--primary-dark); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.85rem; }
+
+.recommendation-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+.recommendation-box p { margin: 0 0 10px; font-size: 0.92rem; line-height: 1.5; }
+
+.plan-warning { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.88rem; }
+.plan-phase { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; background: #fafafa; }
+.plan-phase-active { border-color: var(--primary); background: #f5f5ff; }
+.plan-phase-title { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.03em; margin-bottom: 6px; }
+.plan-step-list { margin: 0; padding-left: 4px; list-style: none; font-size: 0.88rem; }
+.plan-step-list li { padding: 3px 0; }
+.plan-step-done { color: var(--text-muted); }
+.plan-step-pending { color: var(--text); }
+
+.plan-item-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.plan-item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f7f8fb; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.plan-item-row span { font-size: 0.9rem; }
+
+.detail-disclosure { margin: 8px 0 20px; }
+.detail-disclosure summary { cursor: pointer; font-weight: 600; color: var(--primary-dark); padding: 6px 0; }
+.detail-disclosure table { margin-top: 8px; }
+
+.stat-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+/* ---------- Train Me ---------- */
+.trainme-wrap { max-width: 760px; margin: 0 auto; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.topic-card { text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; cursor: pointer; }
+.topic-card:hover { border-color: var(--primary); background: #f5f5ff; }
+.topic-card-label { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+.topic-card-progress { font-size: 0.76rem; color: var(--text-muted); }
+
+.learn-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+.learn-box h3 { margin-top: 0; font-size: 0.82rem; letter-spacing: 0.04em; color: var(--text-muted); }
+.shortcut-box { background: #eef2ff; border-color: #c7d2fe; }
+.worked-steps { padding-left: 20px; font-size: 0.92rem; line-height: 1.6; }
+
+.feedback-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; }
+
+.trainme-timer { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+
+/* ---------- 18-Second Recognition Drill ---------- */
+.recognition-wrap { max-width: 760px; margin: 0 auto; }
+.recognition-toolbar { display: flex; gap: 12px; margin-top: 16px; }
+.recognition-toolbar .btn { flex: 1; padding: 14px; font-size: 1rem; font-weight: 700; }
+
+/* ---------- Full-simulation timing milestones ---------- */
+.milestone-toast {
+  text-align: center; background: #eef2ff; color: var(--primary-dark); border: 1px solid #c7d2fe;
+  border-radius: 8px; padding: 8px 14px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em;
+  margin: 0 0 10px;
+}
+.endgame-banner {
+  text-align: center; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+  border-radius: 8px; padding: 10px 14px; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.01em;
+  margin: 0 0 10px;
+}
+.endgame-banner-critical { background: #dc2626; color: #fff; border-color: #dc2626; }
+
 @media (max-width: 480px) {
   .app-header h1 { font-size: 1.4rem; }
   .score-hero { font-size: 2.2rem; }
   .test-toolbar { justify-content: center; }
   .btn-submit { margin-left: 0; width: 100%; order: 10; }
+  .dashboard-settings { flex-direction: column; gap: 10px; }
+  .recognition-toolbar { flex-direction: column; }
 }
