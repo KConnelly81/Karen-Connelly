@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress report · Kids Tutor</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="home.css">
+<style>
+  .gate{text-align:center;margin-top:60px}
+  .hold{font-size:20px;font-weight:900;background:#ffc83d;color:#16213a;border:4px solid #000;border-radius:16px;padding:16px 26px;box-shadow:0 5px 0 #000;position:relative;overflow:hidden;cursor:pointer;user-select:none}
+  .hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(0,0,0,.18)}
+  .rep{background:#fff;color:#16213a;border:4px solid #000;border-radius:18px;padding:18px;margin-top:18px;box-shadow:0 5px 0 #000}
+  .rep h2{margin:0 0 8px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+  .kpi{background:#eef3fb;border-radius:12px;padding:10px 12px}
+  .kpi b{display:block;font-size:26px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #e1e8f0;vertical-align:top}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#5a6b85}
+  .tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:800}
+  .t-ex{background:#d4f8e0;color:#1e7d4f}.t-st{background:#e3f0ff;color:#1d5fa8}.t-dev{background:#fff3cd;color:#8a6200}.t-help{background:#ffe1d6;color:#b54708}.t-ns{background:#eee;color:#777}
+  .flag{color:#b54708;font-weight:800}
+  .entry{background:#fffdf3;border:2px solid #e9dfc4;border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:14px}
+  .muted{color:#5a6b85;font-size:14px}
+  button.plain{font:inherit;background:#eee;border:2px solid #000;border-radius:10px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <h1>👪 Progress report</h1>
+  <div class="gate"><p>This page is for grown-ups.</p><button class="hold" id="hold"><i></i>Press and hold for 2 seconds</button></div>
+</div>
+<script src="shared/engine.js"></script>
+<script src="shared/mathgen.js"></script>
+<script src="year7/content-maths.js"></script>
+<script src="year7/content-words.js"></script>
+<script src="year5/content.js"></script>
+<script>
+(function(){
+const T = Tutor;
+const games = [
+  {key:"crystalQuarry.v2", title:"Crystal Quarry (Year 7)", skills:[...SKILLS7_MATHS, ...SKILLS7_WORDS], zoneNames:{forest:"Number Forest",mines:"Algebra Mines",desert:"Geometry Desert",peaks:"Chance & Data Peaks",cave:"Grammar Cave",ruins:"Reading Ruins",lab:"Science Lab",circuits:"Circuit Caves"}},
+  {key:"skyDash.v1", title:"Sky Dash (Year 5)", skills:SKILLS5, zoneNames:{volcano:"Times-Table Volcano",canyon:"Number Canyon",falls:"Fraction Falls",summit:"Shape Summit",sky:"Spelling Sky Island",garden:"Grammar Garden",jungle:"Reading Jungle",peaks:"Puzzle Peaks"}},
+];
+const hold=document.getElementById("hold"); let t=null, start=0;
+const begin=e=>{ e.preventDefault(); start=performance.now(); const bar=hold.querySelector("i"); t=setInterval(()=>{ const p=(performance.now()-start)/2000; bar.style.width=Math.min(100,p*100)+"%"; if(p>=1){ clearInterval(t); show(); } },30); };
+const end=()=>{ clearInterval(t); hold.querySelector("i").style.width="0"; };
+hold.addEventListener("pointerdown",begin); hold.addEventListener("pointerup",end); hold.addEventListener("pointerleave",end);
+hold.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ if(!t||!start) begin(e); } }); hold.addEventListener("keyup",end);
+const cls = l => ({"Exceeding":"t-ex","Strong":"t-st","Developing":"t-dev","Needs a little help":"t-help"})[l]||"t-ns";
+function show(){
+  const root=document.getElementById("root");
+  let html=`<h1>👪 Progress report</h1><p class="lead">Everything here is stored only on this laptop. Labels are a rough guide based on recent answers (right first time counts most; using hints counts a little). They are not official NAPLAN results.</p>`;
+  let any=false;
+  for(const g of games){
+    const raw=localStorage.getItem(g.key); if(!raw) continue; any=true; const S=JSON.parse(raw);
+    const days=S.days||[]; const log=S.log||[];
+    const last7=log.filter(l=>T.daysBetween(l.d,T.today())<7);
+    const acc7=last7.length? Math.round(last7.filter(l=>l.first).length/last7.length*100) : null;
+    const rows=g.skills.filter(s=>S.skills&&S.skills[s.id]).map(s=>{ const k=S.skills[s.id]; const a=T.accuracy(S,s.id); const lab=T.label(a, k.seen);
+      const due=T.isDue(S,s.id); return {s,k,lab,due,a}; });
+    const tough=rows.filter(r=>r.k.tough>=2);
+    const notStarted=g.skills.filter(s=>!(S.skills&&S.skills[s.id]));
+    html+=`<div class="rep"><h2>${g.title}${S.me&&S.me.name?` · ${T.esc(S.me.name)}`:S.look&&S.look.name?` · ${T.esc(S.look.name)}`:""}</h2>
+      <div class="kpis"><div class="kpi"><b>${T.weekCount(S)} / 3</b>days this week</div><div class="kpi"><b>${days.length}</b>days played in total</div>
+      <div class="kpi"><b>${last7.length}</b>questions this week</div><div class="kpi"><b>${acc7===null?"–":acc7+"%"}</b>right first time (7 days)</div></div>
+      ${tough.length?`<p class="flag">💬 Worth a chat: ${tough.map(r=>r.s.name).join(", ")}. These needed the full worked solution a few times in a row. A few minutes together usually sorts it.</p>`:`<p class="muted">No skills flagged as tricky right now. 👍</p>`}
+      <table><tr><th>Area</th><th>Skill</th><th>How it's going</th><th>Level</th><th>Answered</th></tr>
+      ${rows.sort((a,b)=>(g.zoneNames[a.s.zone]||"").localeCompare(g.zoneNames[b.s.zone]||"")).map(r=>`<tr><td>${g.zoneNames[r.s.zone]||""}</td><td>${r.s.name}${r.s.stretch?' <span class="tag t-st">Year 8 preview</span>':""}${r.due?' <span class="muted">(review due)</span>':""}</td><td><span class="tag ${cls(r.lab)}">${r.lab}</span></td><td>${["","Warm-up","Core","Challenge"][r.k.level]}</td><td>${r.k.seen}</td></tr>`).join("") || `<tr><td colspan="5">Nothing answered yet.</td></tr>`}
+      </table>
+      ${notStarted.length?`<p class="muted"><b>Coming up (not started yet):</b> ${notStarted.slice(0,12).map(s=>s.name).join(", ")}${notStarted.length>12?"…":""}</p>`:""}
+      <p class="muted"><b>Speaking:</b> ${(S.speak&&S.speak.done||[]).length} of 8 steps done${S.speak&&S.speak.realTalks?` · ${S.speak.realTalks} talk(s) to a real audience`:""}${S.speak&&S.speak.goal?` · their next-time goal: “${T.esc(S.speak.goal)}”`:""}</p>
+      ${S.raids?`<p class="muted"><b>Night Raid (test practice):</b> ${S.raids.length?S.raids.slice(-5).map(r=>`${r.d}: ${r.score}/10`).join(" · "):"not tried yet"}</p>`:""}
+      ${S.bosses?`<p class="muted"><b>Boss Course (test practice):</b> ${S.bosses.length?S.bosses.slice(-5).map(r=>`${r.d}: ${r.score}/10`).join(" · "):"not tried yet"}</p>`:""}
+      ${S.journal&&S.journal.length?`<details><summary><b>Journal entries (${S.journal.length})</b></summary>${S.journal.slice().reverse().map(e=>`<div class="entry"><b>${e.d} · ${T.esc(e.kind)} · ${e.words} words · self-check ${e.checks||0}/6</b>\n${T.esc(e.text)}</div>`).join("")}</details>`:""}
+      <p style="margin-top:14px"><button class="plain" data-reset="${g.key}">Reset this game's progress</button></p>
+    </div>`;
+  }
+  if(!any) html+=`<div class="rep"><h2>No progress on this laptop yet</h2><p>Progress is saved on the laptop where the game is played. Open this page on your child's laptop to see their report.</p></div>`;
+  html+=`<p><a class="btn" href="./">← Home</a></p>`;
+  root.innerHTML=html;
+  root.querySelectorAll("[data-reset]").forEach(b=>b.onclick=()=>{ if(confirm("Reset all progress for this game on this laptop? This can't be undone (unless you saved a backup code).")){ localStorage.removeItem(b.dataset.reset); show(); } });
+}
+})();
+</script>
+</body>
+</html>

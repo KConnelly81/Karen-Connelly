@@ -396,7 +396,7 @@ function zone(zid){
   }
   grid.insertAdjacentHTML("beforeend", [...Array(COLS)].map((_,k)=>`<div class="blk" style="background-image:url(${P.tex("bedrock",k,4)});cursor:default" aria-hidden="true"></div>`).join(""));
   $("#skills").onclick=()=>{
-    const rows=[...core, ...stretch].map(s=>{ const a=T.accuracy(S,s.id); const k=S.skills[s.id]; return `<tr><td>${s.name}${s.stretch?" ✨":""}</td><td>${k?["","Warm-up","Core","Challenge"][k.level]:"–"}</td><td>${T.label(a)}</td></tr>`; }).join("");
+    const rows=[...core, ...stretch].map(s=>{ const a=T.accuracy(S,s.id); const k=S.skills[s.id]; return `<tr><td>${s.name}${s.stretch?" ✨":""}</td><td>${k?["","Warm-up","Core","Challenge"][k.level]:"–"}</td><td>${T.label(a, k&&k.seen)}</td></tr>`; }).join("");
     const sh=sheet(`<div class="plain"><h2 style="margin-top:0">${z.name}: skills</h2><table class="rep"><tr><th>Skill</th><th>Level</th><th>How it's going</th></tr>${rows}</table><p style="font-size:13px">✨ = Year 8 preview. Levels go up after two first-try answers in a row and ease back if it gets tricky.</p><div style="text-align:right"><button class="btn" id="c">Close</button></div></div>`);
     sh.querySelector("#c").onclick=closeSheet;
   };

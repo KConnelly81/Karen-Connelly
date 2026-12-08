@@ -48,7 +48,7 @@ const GAPS = [0,1,2,4,7,14,30];
 T.skillState = (S, id) => S.skills[id] || (S.skills[id] = {level:1, hist:[], box:0, last:null, seen:0, rightRow:0, wrongRow:0, tough:0, used:[]});
 T.mastery = (S, id) => { const k=S.skills[id]; if(!k||!k.hist.length) return 0; const m=k.hist.reduce((a,b)=>a+b,0)/k.hist.length; return m*Math.min(1,k.hist.length/5)*(0.75+0.125*k.level); };
 T.accuracy = (S, id) => { const k=S.skills[id]; if(!k||!k.hist.length) return null; return k.hist.reduce((a,b)=>a+b,0)/k.hist.length; };
-T.label = m => m===null ? "Not started" : m>=0.85 ? "Exceeding" : m>=0.65 ? "Strong" : m>=0.4 ? "Developing" : "Needs a little help";
+T.label = (m, seen) => m===null ? "Not started" : (seen!==undefined && seen<3) ? "Just started" : m>=0.85 ? "Exceeding" : m>=0.65 ? "Strong" : m>=0.4 ? "Developing" : "Needs a little help";
 T.isDue = (S,id) => { const k=S.skills[id]; if(!k||!k.last) return false; return T.daysBetween(k.last, T.today()) >= GAPS[Math.min(k.box,GAPS.length-1)]; };
 
 /* Record an answer. first = right first time with no hints. */
@@ -74,19 +74,22 @@ T.makeQuestion = (S, skill, opts={}) => {
   let level = opts.level || k.level;
   if(T.recentAccuracy(S) < 0.7) level = Math.max(1, level-1); // ease off quietly
   let q;
+  T._recent = T._recent || [];
   if(skill.gen){
-    q = skill.gen(level);
+    for(let tries=0; tries<6; tries++){ q = skill.gen(level); if(!T._recent.includes(q.q)) break; }
+    T._recent.push(q.q);
   } else {
-    const bank = skill.bank;
+    const bank = skill.bank.filter(b=>!T._recent.includes(b.id)).length ? skill.bank.filter(b=>!T._recent.includes(b.id)) : skill.bank;
     let pool = bank.filter(b=>(b.level||1)<=level && !k.used.includes(b.id));
     if(!pool.length) pool = bank.filter(b=>!k.used.slice(-Math.floor(bank.length/2)).includes(b.id));
     if(!pool.length) pool = bank;
     // prefer items at the current level
     const atLevel = pool.filter(b=>(b.level||1)===level);
     q = Object.assign({}, T.pick(atLevel.length?atLevel:pool));
-    q.bankId = q.id;
+    q.bankId = q.id; T._recent.push(q.id);
     if(q.type==="mc" && !q.keepOrder){ const right=q.opts[q.a]; const o=T.shuffle(q.opts); q.opts=o; q.a=o.indexOf(right); }
   }
+  if(T._recent.length>30) T._recent.splice(0, T._recent.length-30);
   q.skill = skill.id; q.skillName = skill.name; q.zone = skill.zone; q.stretch = !!skill.stretch; q.level = q.level || level;
   return q;
 };
