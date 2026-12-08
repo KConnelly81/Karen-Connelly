@@ -496,7 +496,7 @@ function speak(){
   wireHud();
   Speaking.open({mount:$("#stage"), content:window.SPEAK5, state:S.speak, save,
     reward:(i,first)=>{ const c=first?30:10; addCoins(c); T.markDay(S); save(); return `+${c} 🪙`; },
-    audience:k=>{ const looks=[0,1,2,3,4].map(j=>({...defaultLook(), skin:(j*3+k)%6, shirt:(k*5+j)%12, hair:["short","spiky","long","bun","curly"][(k+j)%5], hairCol:(k*2)%8, face:["smile","grin","stars","smile","wink"][k%5]})); const c=avatarCanvas(looks[k%5],2,26,46); c.style.width="52px"; c.style.height="92px"; return c; },
+    audience:k=>{ const looks=[0,1,2,3,4].map(j=>({...defaultLook(), skin:(j*3+k)%6, shirt:(k*5+j)%12, hair:["short","spiky","long","bun","curly"][(k+j)%5], hairCol:(k*2)%8, face:["smile","grin","stars","smile","wink"][k%5]})); const c=avatarCanvas(looks[k%5],2,26,46); c.style.width="64px"; c.style.height="113px"; return c; },
     onBack:()=>go("hub")});
 }
 
